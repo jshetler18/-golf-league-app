@@ -38,7 +38,14 @@ export async function POST(req:NextRequest){
    const monthName=new Date(monthStart+'T12:00:00').toLocaleString('en-US',{month:'long',year:'numeric'})
    const title=prior?'Team Handicaps Updated':'New Team Handicaps Set'
    const message=prior?`Team handicaps for ${monthName} have been updated. Tap to view them.`:`New team handicaps for ${monthName} have been set. Tap to view them.`
-   for(const s of subs||[]){if(!s.p256dh||!s.auth)continue;try{await webpush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify({title,body:message,url:'/teams?tab=handicaps',tag:`handicaps-${monthId}`,kind:'handicaps'}));sent++}catch(e:any){failed++;if(e?.statusCode===404||e?.statusCode===410)await admin.from('push_subscriptions').delete().eq('id',s.id)}}
+   const recipients=(subs||[]).filter(s=>s.p256dh&&s.auth)
+   // Bound delivery time and send concurrently in small batches.
+   for(let i=0;i<recipients.length;i+=12){
+    await Promise.all(recipients.slice(i,i+12).map(async s=>{
+     try{await webpush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify({title,body:message,url:'/teams?tab=handicaps',tag:`handicaps-${monthId}`,kind:'handicaps'}),{timeout:5000});sent++}
+     catch(e:any){failed++;if(e?.statusCode===404||e?.statusCode===410)await admin.from('push_subscriptions').delete().eq('id',s.id)}
+    }))
+   }
   }
   return NextResponse.json({ok:true,updated:Boolean(prior),sent,failed})
  }catch(e:any){return NextResponse.json({error:e?.message||'Unable to publish handicaps.'},{status:500})}
