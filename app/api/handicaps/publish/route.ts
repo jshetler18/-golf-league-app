@@ -1,3 +1,4 @@
+import {getVapidPublicKey} from '@/lib/vapid'
 import {NextRequest,NextResponse} from 'next/server'
 import {createClient} from '@supabase/supabase-js'
 import webpush from 'web-push'
@@ -31,7 +32,7 @@ export async function POST(req:NextRequest){
   if(error)return NextResponse.json({error:error.message},{status:500})
   let sent=0,failed=0
   if(priv){
-   webpush.setVapidDetails(process.env.VAPID_SUBJECT||'https://www.lvvgolfsim.com','BNfpFrTXfBnim6gbXvWm8XknDPLqY16Wo0eKalryPEcUKZ5M6v-8J6JdLyp_vaPzEhaxxfGp1vwJZNgxtdiQtMM',priv)
+   webpush.setVapidDetails(process.env.VAPID_SUBJECT||'https://www.lvvgolfsim.com',getVapidPublicKey(),priv)
    const {data:approved}=await admin.from('profiles').select('id').eq('status','approved').not('player_id','is',null)
    const ids=(approved||[]).map((p:any)=>p.id)
    const {data:subs}=ids.length?await admin.from('push_subscriptions').select('id,user_id,endpoint,p256dh,auth').in('user_id',ids):{data:[] as any[]}
@@ -43,10 +44,11 @@ export async function POST(req:NextRequest){
    for(let i=0;i<recipients.length;i+=12){
     await Promise.all(recipients.slice(i,i+12).map(async s=>{
      try{await webpush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify({title,body:message,url:'/teams?tab=handicaps',tag:`handicaps-${monthId}`,kind:'handicaps'}),{timeout:5000});sent++}
-     catch(e:any){failed++;if(e?.statusCode===404||e?.statusCode===410)await admin.from('push_subscriptions').delete().eq('id',s.id)}
+     catch(e:any){failed++;console.error('Handicap push failed',{statusCode:e?.statusCode,code:e?.code,message:String(e?.message||'').slice(0,200)});if(e?.statusCode===404||e?.statusCode===410)await admin.from('push_subscriptions').delete().eq('id',s.id)}
     }))
    }
   }
+  console.info('Handicap push result',{monthId,sent,failed,configured:Boolean(priv)})
   return NextResponse.json({ok:true,updated:Boolean(prior),sent,failed})
  }catch(e:any){return NextResponse.json({error:e?.message||'Unable to publish handicaps.'},{status:500})}
 }
