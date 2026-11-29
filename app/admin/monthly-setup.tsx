@@ -229,10 +229,14 @@ export default function MonthlySetup({seasonId,teams,players}:{seasonId:string;t
      const saved=await saveHandicapDraft();if(!saved)return
      const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('Please sign in again.')
      const snapshot=teams.map(team=>{const calc=calculateHandicap(rawHistory[team.name.trim().toLowerCase()]||[],handicapStandard);const selected=handicaps[team.id]??'NA';return {team_id:team.id,team_name:team.name,average:calc.average,recommended:calc.recommended,handicap:selected==='NA'?null:Number(selected),method:calc.method,recent:calc.recent.map(r=>({...r,counted:!calc.excluded.includes(r)}))}})
-     const r=await fetch('/api/handicaps/publish',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({seasonId,monthId,monthStart,standard:handicapStandard,snapshot})})
+     const r=await fetch('/api/handicaps/publish',{signal:AbortSignal.timeout(45000),method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({seasonId,monthId,monthStart,standard:handicapStandard,snapshot})})
      const out=await r.json();if(!r.ok)throw new Error(out.error||'Unable to publish handicaps.')
      setPublishedMonthId(monthId);const naNote=unavailable.length?` ${unavailable.map(t=>t.name).join(', ')} ${unavailable.length===1?'is':'are'} published as Not Yet Available.`:'';setMsg(`${months.find(m=>m[0]===monthStart)?.[1]} handicaps are now published on the Team Handicaps page.${naNote} ${out.sent||0} player notification${out.sent===1?'':'s'} sent.`)
-   }catch(e:any){setMsg(e?.message||'Unable to publish handicaps.')}finally{setPublishing(false)}
+   }catch(e:any){
+     const {data:publication}=await supabase.from('handicap_publications').select('league_month_id,published_at').eq('league_month_id',monthId).maybeSingle()
+     if(publication){setPublishedMonthId(monthId);setMsg('A published handicap snapshot exists. Refresh to verify the latest values before publishing again. Notification delivery could not be confirmed.')}
+     else setMsg('Publication could not be confirmed. Refresh and check the publication status before retrying. '+(e?.message||''))
+   }finally{setPublishing(false)}
  }
 
  const assignedProfile=profiles.find(p=>p.id===assignedProfileId)
