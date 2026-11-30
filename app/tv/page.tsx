@@ -64,13 +64,33 @@ export default function TVLeaderboard(){
  },[])
 
  useEffect(()=>{
-  if(!months.length||!easternToday)return
-  const currentMonth=easternToday.slice(0,7)
-  const active=months.find(m=>m.month_start.slice(0,7)===currentMonth)
-  // Outside the configured league months, retain the most recent league month.
-  const selected=active||[...months].filter(m=>m.month_start.slice(0,7)<=currentMonth).at(-1)||months[0]
-  if(selected.id!==monthId)setMonthId(selected.id)
- },[months,easternToday,monthId])
+  if(!months.length||!easternToday||!teams.length)return
+  let alive=true
+  const selectMonth=async()=>{
+   const ids=months.map(m=>m.id)
+   const [pub,results,rounds]=await Promise.all([
+    supabase.from('handicap_publications').select('league_month_id').in('league_month_id',ids),
+    supabase.from('week4_matchups').select('league_month_id,team_high_id,team_low_id,high_points_awarded,low_points_awarded').in('league_month_id',ids),
+    supabase.from('weekly_scores').select('league_month_id,team_id').in('league_month_id',ids).eq('week_number',4).eq('status','approved')
+   ])
+   if(!alive||pub.error||results.error||rounds.error)return
+   const published=new Set((pub.data||[]).map(p=>p.league_month_id))
+   let selected=months[0]
+   if(easternToday.slice(0,7)<selected.month_start.slice(0,7)&&!published.has(selected.id))return
+   for(const next of months.slice(1)){
+    const matches=(results.data||[]).filter(r=>r.league_month_id===selected.id)
+    const approved=new Set((rounds.data||[]).filter(r=>r.league_month_id===selected.id).map(r=>r.team_id))
+    const covered=new Set(matches.flatMap(r=>[r.team_high_id,r.team_low_id]))
+    const complete=matches.length===5&&teams.every(t=>approved.has(t.id)&&covered.has(t.id))&&matches.every(r=>r.high_points_awarded!=null&&r.low_points_awarded!=null)
+    if(!complete||!published.has(next.id))break
+    selected=next
+   }
+   if(alive)setMonthId(selected.id)
+  }
+  selectMonth()
+  const timer=window.setInterval(selectMonth,60000)
+  return()=>{alive=false;window.clearInterval(timer)}
+ },[months,easternToday,teams])
 
  // Periodically reload the full TV page so deployed styles and code are picked up.
  useEffect(()=>{
@@ -661,15 +681,14 @@ export default function TVLeaderboard(){
 
   })()
 
- // The fourth Monday begins Week 4. The next league month automatically
- // returns to Monthly Standings, even if last month's matchups remain saved.
+ // The fourth Monday begins Week 4; retain matchups until the publication gate advances the selected month.
  const fourthMonday=m?.month_start?(()=>{
   const first=new Date(m.month_start.slice(0,7)+'-01T12:00:00Z')
   const offset=(8-first.getUTCDay())%7
   first.setUTCDate(1+offset+21)
   return first.toISOString().slice(0,10)
  })():''
- const showWeek4=!!m&&!!easternToday&&easternToday.slice(0,7)===m.month_start.slice(0,7)&&(easternToday>fourthMonday||(easternToday===fourthMonday&&easternHour>=8))
+ const showWeek4=!!m&&!!easternToday&&(easternToday>fourthMonday||(easternToday===fourthMonday&&easternHour>=8))
  if(showWeek4)return <Week4TV month={d?.toLocaleDateString('en-US',{month:'long'})||''} teams={teams} scores={scores} handicaps={handicaps} matchups={matchups} scoreCap={scoreCap}/>
 
  /*
