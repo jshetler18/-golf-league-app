@@ -887,7 +887,7 @@ export default function CupTV() {
 
           text-overflow: clip;
 
-          font-size: 1.95vw;
+          font-size: 2.2vw;
 
           font-weight: 900;
         }
@@ -1000,7 +1000,7 @@ export default function CupTV() {
           }
 
           .cup-tv-team {
-            font-size: 1.95vw;
+            font-size: 2.2vw;
           }
 
           .cup-tv-points {
