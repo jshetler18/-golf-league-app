@@ -880,13 +880,14 @@ export default function CupTV() {
           justify-content:
             flex-start !important;
 
-          padding-left: 2vw;
+          padding-left: 1vw;
+          padding-right: 0.4vw;
 
           white-space: nowrap;
 
           text-overflow: clip;
 
-          font-size: 2.45vw;
+          font-size: 1.95vw;
 
           font-weight: 900;
         }
@@ -999,7 +1000,7 @@ export default function CupTV() {
           }
 
           .cup-tv-team {
-            font-size: 2.45vw;
+            font-size: 1.95vw;
           }
 
           .cup-tv-points {
