@@ -2,6 +2,7 @@
 import { useEffect,useMemo,useState } from 'react'
 import type { CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
+import HoleInOnes from '@/components/HoleInOnes'
 import { PlayerPage } from '@/components/PlayerMobileChrome'
 
 type Season={id:string;name:string;start_date:string|null;end_date:string|null;is_active:boolean;is_closed:boolean}
@@ -168,5 +169,6 @@ export default function History(){
        {rankedRows.map(r=><tr key={r.team.id}><td className="rank-number">#{r.rank}</td><td className="rank-team">{r.team.name}</td><td className="rank-value">{formatRanking(r.value)}</td></tr>)}
      </tbody></table></div>
    </section>
+   <HoleInOnes/>
  </div></PlayerPage>
 }
