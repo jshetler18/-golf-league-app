@@ -43,6 +43,8 @@ function durationText(value?:string){
 export default function LivePage(){
   const [status,setStatus]=useState<LiveStatus|null>(null)
   const previousLive=useRef<boolean|null>(null)
+  const archiveInFlight=useRef(false)
+  const archiveLoaded=useRef(false)
   const [archive,setArchive]=useState<ArchiveResponse|null>(null)
   const [archiveLoading,setArchiveLoading]=useState(true)
   const [archiveProgress,setArchiveProgress]=useState(8)
@@ -58,14 +60,17 @@ export default function LivePage(){
   },[])
   const loadScorecards=useCallback(async()=>{try{const res=await fetch('/api/round-scorecards/approved',{cache:'no-store'});const j=await res.json();setScorecards(j.items||[])}catch{}},[])
   const loadArchive=useCallback(async()=>{
-    setArchiveLoading(true);setArchiveProgress(8)
-    const timer=window.setInterval(()=>setArchiveProgress(p=>Math.min(88,p+(p<45?9:p<70?5:2))),220)
-    try{const res=await fetch('/api/youtube/recordings',{cache:'no-store'});setArchive(await res.json());setArchiveProgress(100)}
-    catch{setArchive({configured:true,recordings:[],filters:{teams:[],seasons:[],months:[],rounds:[]},error:'Unable to load recorded rounds right now.'});setArchiveProgress(100)}
-    finally{window.clearInterval(timer);window.setTimeout(()=>setArchiveLoading(false),180)}
+    if(archiveInFlight.current)return
+    archiveInFlight.current=true
+    const initial=!archiveLoaded.current
+    if(initial){setArchiveLoading(true);setArchiveProgress(8)}
+    const timer=initial?window.setInterval(()=>setArchiveProgress(p=>Math.min(88,p+(p<45?9:p<70?5:2))),220):undefined
+    try{const res=await fetch('/api/youtube/recordings',{cache:'no-store'});const next:ArchiveResponse=await res.json();if(!next.error||!archiveLoaded.current){setArchive(next);archiveLoaded.current=!next.error}if(initial)setArchiveProgress(100)}
+    catch{if(initial){setArchive({configured:true,recordings:[],filters:{teams:[],seasons:[],months:[],rounds:[]},error:'Unable to load recorded rounds right now.'});setArchiveProgress(100)}}
+    finally{archiveInFlight.current=false;if(timer!==undefined)window.clearInterval(timer);if(initial)setArchiveLoading(false)}
   },[])
 
-  useEffect(()=>{loadLive();loadArchive();loadScorecards();const timer=window.setInterval(loadLive,15000);const archiveTimer=window.setInterval(()=>{loadArchive();loadScorecards()},120000);const visible=()=>{if(document.visibilityState==='visible'){loadLive();loadArchive();loadScorecards()}};document.addEventListener('visibilitychange',visible);return()=>{window.clearInterval(timer);window.clearInterval(archiveTimer);document.removeEventListener('visibilitychange',visible)}},[loadLive,loadArchive,loadScorecards])
+  useEffect(()=>{loadLive();loadArchive();loadScorecards();const timer=window.setInterval(loadLive,15000);const archiveTimer=window.setInterval(()=>{loadArchive();loadScorecards()},120000);const visible=()=>{if(document.visibilityState==='visible'){void loadLive()}};document.addEventListener('visibilitychange',visible);return()=>{window.clearInterval(timer);window.clearInterval(archiveTimer);document.removeEventListener('visibilitychange',visible)}},[loadLive,loadArchive,loadScorecards])
 
   const filtered=useMemo(()=>{
     const items=(archive?.recordings||[]).filter(x=>!(status?.isLive&&x.videoId===status.videoId))
