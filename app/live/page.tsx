@@ -50,6 +50,8 @@ export default function LivePage(){
   const [archiveProgress,setArchiveProgress]=useState(8)
   const [team,setTeam]=useState('all'),[season,setSeason]=useState('all'),[month,setMonth]=useState('all'),[round,setRound]=useState('all'),[scoreOrder,setScoreOrder]=useState('all')
   const [activeVideo,setActiveVideo]=useState<string>('')
+  const [visibleCount,setVisibleCount]=useState(25)
+  useEffect(()=>setVisibleCount(25),[team,season,month,round,scoreOrder])
   const [scorecards,setScorecards]=useState<ApprovedCard[]>([])
   const [openScorecard,setOpenScorecard]=useState<string>('')
   const [scorecardImageLoaded,setScorecardImageLoaded]=useState(false)
@@ -100,7 +102,7 @@ export default function LivePage(){
   },[archive,scorecards,status?.videoId,team,season,month,round,scoreOrder])
   const grouped=useMemo(()=>{
     const map=new Map<string,Recording[]>()
-    for(const video of filtered){
+    for(const video of filtered.slice(0,visibleCount)){
       const key=video.season||'Other Recordings'
       if(!map.has(key))map.set(key,[])
       map.get(key)!.push(video)
@@ -110,7 +112,7 @@ export default function LivePage(){
       if(b==='Other Recordings')return -1
       return b.localeCompare(a)
     })
-  },[filtered])
+  },[filtered,visibleCount])
   const cardsForVideo=(video:Recording)=>scorecards.filter(c=>{
     // Past scorecards uploaded in v13.87+ are linked directly to the selected YouTube recording.
     // This avoids relying on historical title/date/team parsing for old Week 4 matchups.
@@ -207,6 +209,7 @@ export default function LivePage(){
             </article>)}
           </div>
         </div>)}
+        {filtered.length>0&&<div style={{display:'grid',gap:10,textAlign:'center',margin:'20px 0'}}><small className="muted">Showing {Math.min(visibleCount,filtered.length)} of {filtered.length} recorded rounds</small>{visibleCount<filtered.length&&<button type="button" className="btn" style={{width:'100%'}} onClick={()=>setVisibleCount(n=>n+25)}>Load More Rounds</button>}</div>}
         {filtered.some(v=>typeof v.rawScore==='number'||(v.matchupScores?.length||0)>0)&&<div className="recorded-score-note-v1267">Past-season recordings keep the original Raw Score display. Beginning with the 2026–2027 season, recorded rounds show Raw Score, that team’s monthly Handicap, and the Adjusted Score. Week 4 recordings show both teams only when the stream is explicitly labeled as a shared head-to-head round.</div>}
       </section>
     </div>
