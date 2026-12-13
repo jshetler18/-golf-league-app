@@ -2766,3 +2766,32 @@ i .captain-mark-v1357{
 .results-grid.row .team-cell>strong{font-size:clamp(16px,4.35vw,20px);line-height:1.25}
 .results-grid.row .results-match-detail{font-size:11px;padding-left:1px}
 }
+
+/* Admin navigation is the entire landing page. Keep a compact home link on subpages. */
+@media not all and (min-width:1181px) {
+  .desktop-home-header-v13113.admin-static-nav-v13134 {
+    display:block;
+    margin:12px auto;
+    width:min(960px,94%);
+    padding:16px;
+    border-radius:16px;
+    background:#fff;
+    box-shadow:0 3px 16px #102d2114;
+  }
+  .admin-static-nav-v13134 .admin-top-row-v13140 {display:flex;align-items:center;justify-content:space-between}
+  .admin-static-nav-v13134 .desktop-home-logo-v13113 {display:flex;align-items:center;gap:10px;color:#165d3c;font-weight:800;text-decoration:none}
+  .admin-static-nav-v13134 .desktop-home-logo-v13113 img {width:56px;height:56px;object-fit:contain}
+  .admin-static-nav-v13134 .desktop-home-logo-v13113::after {content:"Admin Home"}
+  .admin-static-nav-v13134 .profile-button {min-height:48px;min-width:48px}
+  .admin-static-nav-v13134 .profile-button :is(img,span) {height:44px;width:44px;border-radius:50%;object-fit:cover}
+  .admin-static-nav-v13134 .profile-menu {top:100%}
+  @supports selector(body:has(main)) {
+    .admin-static-nav-v13134 .admin-header-content-v13121 {display:none}
+  }
+  body:has(.admin-dashboard-landing-v13134) .admin-static-nav-v13134 .admin-header-content-v13121 {display:block}
+  .admin-static-nav-v13134 h2 {font-size:18px;color:#164831;margin:20px 0 8px}
+  .admin-static-nav-v13134 nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+  .admin-static-nav-v13134 .admin-home-link-v13123 {display:flex;align-items:center;gap:10px;min-height:54px;background:#eff7f2;border:1px solid #c7ded1;border-radius:10px;color:#123d29;padding:12px;font-size:16px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+  .admin-static-nav-v13134 .admin-home-link-v13123:active {background:#d4ebdd}
+  .admin-static-nav-v13134 .admin-account-alert-v13123 {margin-left:auto;background:#ae2525;color:white;padding:4px 9px;border-radius:20px}
+}
