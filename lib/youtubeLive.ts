@@ -151,15 +151,20 @@ export function getLiveDisplayText(description?:string,title?:string,teamNames:s
 }
 
 
+// Require a real title before exposing a video or triggering the live push.
+export function isLeagueVideoTitle(title:unknown){
+  return typeof title==='string' && title.trim().length>0 && !/jshetler/i.test(title)
+}
+
 function decodeHtml(value:string){
   return value.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
 }
 
 function metaContent(html:string,property:string){
   const escaped=escapeRegExp(property)
-  const a=html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`,'i'))
-  const b=html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`,'i'))
-  return decodeHtml((a?.[1]||b?.[1]||'').trim())
+  const a=html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=(["'])([^>]*?)\\1`,'i'))
+  const b=html.match(new RegExp(`<meta[^>]+content=(["'])([^>]*?)\\1[^>]+(?:property|name)=["']${escaped}["']`,'i'))
+  return decodeHtml((a?.[2]||b?.[2]||'').trim())
 }
 
 async function getLiveFromChannelRedirect():Promise<{videoId:string,title:string,description:string,thumbnail?:string}|null>{
@@ -171,7 +176,8 @@ async function getLiveFromChannelRedirect():Promise<{videoId:string,title:string
     const videoId=finalUrl.hostname.includes('youtube.com')&&finalUrl.pathname==='/watch'?finalUrl.searchParams.get('v'):null
     if(!videoId)return null
     const html=await res.text()
-    const title=metaContent(html,'og:title')||'Tom’s 19th Hole Live'
+    const title=metaContent(html,'og:title')
+    if(!title)return null
     const description=metaContent(html,'og:description')||metaContent(html,'description')||''
     const thumbnail=metaContent(html,'og:image')||undefined
     return {videoId,title,description,thumbnail}
@@ -198,6 +204,7 @@ export async function getYouTubeLiveStatus():Promise<YouTubeLiveStatus>{
   // keeps live detection working even if the Data API quota is temporarily exhausted.
   const direct=await getLiveFromChannelRedirect()
   if(direct){
+    if(!isLeagueVideoTitle(direct.title))return {configured:true,isLive:false}
     const teamNames=await getKnownTeamNames()
     const display=getLiveDisplayText(direct.description,direct.title,teamNames)
     return {configured:true,isLive:true,videoId:direct.videoId,title:direct.title,description:direct.description,thumbnail:direct.thumbnail,...display}
@@ -233,8 +240,8 @@ export async function getYouTubeLiveStatus():Promise<YouTubeLiveStatus>{
   if(!videoRes.ok)throw new Error(`YouTube live video lookup failed (${videoRes.status}).`)
   const videoJson=await videoRes.json()
   const video=(videoJson?.items||[]).find((v:any)=>
-    v?.snippet?.liveBroadcastContent==='live' ||
-    (!!v?.liveStreamingDetails?.actualStartTime && !v?.liveStreamingDetails?.actualEndTime)
+    isLeagueVideoTitle(v?.snippet?.title) && (v?.snippet?.liveBroadcastContent==='live' ||
+    (!!v?.liveStreamingDetails?.actualStartTime && !v?.liveStreamingDetails?.actualEndTime))
   )
   if(!video?.id)return {configured:true,isLive:false,channelId:channel.id,channelTitle:channel.snippet?.title}
   const videoId=video.id
