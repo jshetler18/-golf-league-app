@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server'
 import {createClient} from '@supabase/supabase-js'
-import {FULL_MONTHS,getKnownTeamNames,getRoundMetadata,getYouTubeChannelWithUploads,seasonForMonthYear} from '@/lib/youtubeLive'
+import {isLeagueVideoTitle,FULL_MONTHS,getKnownTeamNames,getRoundMetadata,getYouTubeChannelWithUploads,seasonForMonthYear} from '@/lib/youtubeLive'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -224,7 +224,8 @@ export async function GET(){
       const snippet=detail.snippet||{}
       if(snippet?.liveBroadcastContent==='live'||snippet?.liveBroadcastContent==='upcoming')continue
 
-      const title=String(snippet?.title||'Recorded Round')
+      if(!isLeagueVideoTitle(snippet.title))continue
+      const title=String(snippet.title)
       const description=String(snippet?.description||'')
       const publishedAt=snippet?.publishedAt||item?.contentDetails?.videoPublishedAt
       const parsingTitle=normalizeYouTubeTeamAliases(title)
