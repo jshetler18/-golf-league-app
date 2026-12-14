@@ -1,3 +1,4 @@
+import {isLeagueVideoTitle} from '@/lib/youtubeLive'
 import {NextResponse} from 'next/server'
 import {createClient} from '@supabase/supabase-js'
 
@@ -12,7 +13,7 @@ export async function GET(){
     const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})
     const {data,error}=await admin.from('youtube_live_state').select('*').eq('id',1).maybeSingle()
     if(error)throw error
-    if(!data)return NextResponse.json({configured:true,isLive:false},{headers:{'Cache-Control':'no-store, max-age=0'}})
+    if(!data||!isLeagueVideoTitle(data.title))return NextResponse.json({configured:true,isLive:false},{headers:{'Cache-Control':'no-store, max-age=0'}})
     // Tolerate short checker or YouTube outages while avoiding an indefinitely stuck LIVE banner.
     // Five minutes permits several missed one-minute checks before declaring status stale.
     const fresh=Date.now()-new Date(data.checked_at).getTime()<300000
