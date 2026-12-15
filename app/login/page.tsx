@@ -29,7 +29,7 @@ export default function LoginPage(){
     setProfileError('')
     setProfile(p as Profile)
     if(p?.status==='approved'){
-      window.location.replace(p?.role==='admin'?'/admin':'/')
+      window.location.replace('/')
       return
     }
   }
@@ -113,10 +113,6 @@ export default function LoginPage(){
         setMessage('This account does not have approved administrator access.')
       }else{
         const { data:p } = await supabase.from('profiles').select('role,status').eq('id',data.user.id).maybeSingle()
-        if(p?.role==='admin' && p?.status==='approved'){
-          window.location.replace('/admin')
-          return
-        }
         if(p?.status==='approved'){
           window.location.replace('/')
           return
@@ -145,7 +141,7 @@ export default function LoginPage(){
         <div className="auth-app-heading-v1230"><h1>{profile?.full_name || 'Your Account'}</h1><p>Simulator and league member access</p></div>
         <div className="card auth-card auth-app-card-v1230">
           <div className="auth-account-status-v1230"><span className={`status ${profile?.status || 'error'}`}>{profile?.status || 'Profile Unavailable'}</span><h2>Signed In</h2><p>{userEmail}</p>{profileError&&<p role="alert" className="message">Unable to verify account status: {profileError}. Please retry or contact the league administrator.</p>}<p className="muted">Booking access: <strong>{profile?.booking_enabled ? 'Enabled' : 'Not enabled yet'}</strong></p>{profile?.status==='pending'&&<><p>Your account is waiting for administrator approval.</p><p className="muted">This page checks automatically. Once your account is approved, you’ll be taken directly to the home screen.</p></>}</div>
-          <div className="auth-app-actions-v1230">{profile?.status==='approved'&&<Link className="btn" href={profile?.role==='admin'?'/admin':'/'}>{profile?.role==='admin'?'Go to Admin':'Go to Home'}</Link>}{profileError&&<button className="btn" onClick={refresh}>Retry</button>}<button className="btn secondary" onClick={signOut}>Log Out</button></div>
+          <div className="auth-app-actions-v1230">{profile?.status==='approved'&&<Link className="btn" href="/">Go to Home</Link>}{profileError&&<button className="btn" onClick={refresh}>Retry</button>}<button className="btn secondary" onClick={signOut}>Log Out</button></div>
         </div>
       </>:<>
         <div className="auth-app-heading-v1230"><h1>{mode==='signin'?'Welcome Back':mode==='admin'?'Admin Login':mode==='reset'?'Reset Your Password':'Create Your Account'}</h1><p>{mode==='signin'?'Sign in to the 19th Hole Golf League app.':mode==='admin'?'Sign in with an approved administrator account.':mode==='reset'?'Enter your account email to receive a secure password reset link.':'Request access to the 19th Hole Golf League app.'}</p></div>

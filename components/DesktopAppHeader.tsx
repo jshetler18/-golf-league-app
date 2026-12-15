@@ -35,7 +35,7 @@ export default function DesktopAppHeader(){
       <div className="profile-wrap desktop-home-profile-v13113" ref={wrap}>
         <button className="profile-button" onClick={()=>setOpen(!open)} aria-label="Open profile menu">{profile?.avatar_url?<img src={profile.avatar_url} alt="Profile"/>:<span>👤</span>}<b>⌄</b></button>
         {open&&<div className="profile-menu">
-          {profile?.role==='admin'?<><Link href="/profile">My Profile</Link><button onClick={logout}>Log Out ↪</button></>:<>
+          {profile?.role==='admin'?<><Link onClick={()=>setOpen(false)} href={isAdminRoute?'/':'/admin'}>{isAdminRoute?'Player Home':'Admin Dashboard'}</Link><Link href="/profile">My Profile</Link><button onClick={logout}>Log Out ↪</button></>:<>
             {!simOnly&&<Link href="/submit-score">Submit Score</Link>}
             {!simOnly&&(profile?.status==='approved'&&profile?.is_scorecard_official)&&<Link href="/scorecard-official">Scorecard Admin</Link>}
             <Link href="/profile">My Profile</Link><Link href="/settings">Settings</Link><button onClick={logout}>Log Out ↪</button>
