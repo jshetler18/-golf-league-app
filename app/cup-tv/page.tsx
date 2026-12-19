@@ -485,6 +485,7 @@ export default function CupTV() {
 
         <style jsx>{`
           .cup-tv-screen {
+            cursor: none;
             position: fixed;
             inset: 0;
             width: 100vw;
@@ -628,6 +629,7 @@ export default function CupTV() {
 
       <style jsx>{`
         .cup-tv-screen {
+          cursor: none;
           position: fixed;
           inset: 0;
           width: 100vw;
