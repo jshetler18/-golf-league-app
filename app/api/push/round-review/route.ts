@@ -1,3 +1,4 @@
+import {publishWeek4AndNotify} from '@/lib/publishWeek4'
 import {NextRequest,NextResponse} from 'next/server'
 import {createClient} from '@supabase/supabase-js'
 import webpush from 'web-push'
@@ -17,13 +18,16 @@ export async function POST(req:NextRequest){
   const admin=createClient(url,secret,{auth:{persistSession:false}})
   const {submissionId,action,reason}=await req.json()
   if(!['approved','denied'].includes(action))return NextResponse.json({error:'Invalid review action.'},{status:400})
-  const {data:r}=await admin.from('round_score_submissions').select('id,submitted_by,official_total,week_number,league_months(month_start),teams(name)').eq('id',submissionId).single()
+  const {data:r}=await admin.from('round_score_submissions').select('id,submitted_by,league_month_id,status,official_total,week_number,league_months(month_start),teams(name)').eq('id',submissionId).single()
   if(!r)return NextResponse.json({error:'Submission not found.'},{status:404})
 
   const team=(r as any).teams?.name||'A team'
   const score=Number((r as any).official_total||0).toFixed(1)
   let title='',body='',subs:any[]=[]
   if(action==='approved'){
+    if(r.status==='approved'&&Number(r.week_number)<=3){
+      try{await publishWeek4AndNotify(admin,r.league_month_id)}catch(e){console.error('Week 4 publication error',e)}
+    }
     title='Round Complete'
     const month=new Date((r as any).league_months.month_start+'T12:00:00').toLocaleString('en-US',{month:'long'})
     body=`${team} has completed their ${month} Week ${(r as any).week_number} round with a score of ${score}.`
