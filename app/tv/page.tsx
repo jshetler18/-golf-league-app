@@ -59,7 +59,7 @@ export default function TVLeaderboard(){
    setEasternHour(Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hourCycle:'h23'}).format(new Date())))
   }
   updateDate()
-  const timer=window.setInterval(updateDate,60000)
+  const timer=window.setInterval(updateDate,1000)
   return()=>window.clearInterval(timer)
  },[])
 
@@ -681,15 +681,16 @@ export default function TVLeaderboard(){
 
   })()
 
- // The fourth Monday begins Week 4; retain matchups until the publication gate advances the selected month.
- const fourthMonday=m?.month_start?(()=>{
+ // December 2026 has an earlier scheduled Week 4. Other months retain the fourth Monday.
+ const week4Start=m?.month_start?(()=>{
+  if(m.month_start.slice(0,7)==='2026-12')return '2026-12-21'
   const first=new Date(m.month_start.slice(0,7)+'-01T12:00:00Z')
   const offset=(8-first.getUTCDay())%7
   first.setUTCDate(1+offset+21)
   return first.toISOString().slice(0,10)
  })():''
- const showWeek4=!!m&&!!easternToday&&(easternToday>fourthMonday||(easternToday===fourthMonday&&easternHour>=8))
- if(showWeek4)return <Week4TV month={d?.toLocaleDateString('en-US',{month:'long'})||''} teams={teams} scores={scores} handicaps={handicaps} matchups={matchups} scoreCap={scoreCap}/>
+ const showWeek4=!!m&&!!easternToday&&(easternToday>week4Start||(easternToday===week4Start&&easternHour>=8))
+ if(showWeek4&&matchups.length===5)return <Week4TV month={d?.toLocaleDateString('en-US',{month:'long'})||''} teams={teams} scores={scores} handicaps={handicaps} matchups={matchups} scoreCap={scoreCap}/>
 
  /*
   * WEEKS 1-3
