@@ -1,4 +1,5 @@
 'use client'
+import {standingsOpen,watchStandingsStart} from '@/lib/standingsSchedule'
 
 import { useEffect,useMemo,useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -82,14 +83,15 @@ export default function TVLeaderboard(){
     const approved=new Set((rounds.data||[]).filter(r=>r.league_month_id===selected.id).map(r=>r.team_id))
     const covered=new Set(matches.flatMap(r=>[r.team_high_id,r.team_low_id]))
     const complete=matches.length===5&&teams.every(t=>approved.has(t.id)&&covered.has(t.id))&&matches.every(r=>r.high_points_awarded!=null&&r.low_points_awarded!=null)
-    if(!complete||!published.has(next.id))break
+    if(!complete||!published.has(next.id)||!standingsOpen(next.month_start))break
     selected=next
    }
    if(alive)setMonthId(selected.id)
   }
   selectMonth()
+  const stopStartCheck=watchStandingsStart(selectMonth)
   const timer=window.setInterval(selectMonth,60000)
-  return()=>{alive=false;window.clearInterval(timer)}
+  return()=>{alive=false;stopStartCheck();window.clearInterval(timer)}
  },[months,easternToday,teams])
 
  // Periodically reload the full TV page so deployed styles and code are picked up.
