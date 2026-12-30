@@ -5,6 +5,15 @@ import webpush from 'web-push'
 
 export const runtime='nodejs'
 
+function notificationText(value:string){
+  const entities:Record<string,string>={apos:"'",quot:'"',amp:'&',lt:'<',gt:'>',nbsp:' ',rsquo:'’',lsquo:'‘'}
+  return value.replace(/&(?:amp;)?(#\d{1,7}|#x[\da-f]{1,6}|apos|quot|amp|lt|gt|nbsp|rsquo|lsquo);/gi,(original,key:string)=>{
+    if(key[0]!=='#')return entities[key.toLowerCase()]
+    const code=Number(key.slice(1).replace(/^x/i,'0x'))
+    return code>=32&&code<=0x10ffff&&!(code>=0xd800&&code<=0xdfff)?String.fromCodePoint(code):original
+  })
+}
+
 export async function POST(req:NextRequest){
   try{
     const auth=req.headers.get('authorization')||''
@@ -28,8 +37,8 @@ export async function POST(req:NextRequest){
     if(announcementError)return NextResponse.json({error:announcementError.message},{status:500})
     if(!announcement)return NextResponse.json({error:'Announcement not found.'},{status:404})
 
-    const title=String(announcement.title||'Tom Krise 19th Hole Golf League').slice(0,120)
-    const body=String(announcement.body||'You have a new league message.').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,500)
+    const title=notificationText(String(announcement.title||'Tom Krise 19th Hole Golf League')).slice(0,120)
+    const body=notificationText(String(announcement.body||'You have a new league message.').replace(/<[^>]+>/g,' ')).replace(/\s+/g,' ').trim().slice(0,500)
     webpush.setVapidDetails(process.env.VAPID_SUBJECT||'https://www.lvvgolfsim.com', getVapidPublicKey(), privateKey)
 
     let subscriptions:any[]=[]
