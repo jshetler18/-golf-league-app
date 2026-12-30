@@ -36,7 +36,9 @@ export function RichTextEditor({value,onChange,placeholder='Start typing…'}:Pr
 export function sanitizeRichText(value:string){
   if(typeof window==='undefined')return ''
   value=normalizeRichText(value)
-  if(!/[<>]/.test(value))return escapeHtml(value).replace(/\n/g,'<br>')
+  // Editor output and stored messages are already HTML. Parse entities once
+  // so saving and displaying the same message never adds another escape layer.
+  if(!/[<>]/.test(value))value=value.replace(/\n/g,'<br>')
   const doc=new DOMParser().parseFromString(`<div>${value}</div>`,'text/html')
   const root=doc.body.firstElementChild as HTMLElement|null
   if(!root)return ''
@@ -63,8 +65,6 @@ export function sanitizeRichText(value:string){
 function normalizeRichText(value:string){
   return value.replace(/&amp;nbsp;/gi,' ').replace(/&nbsp;/gi,' ').replace(/\u00a0/g,' ')
 }
-
-function escapeHtml(value:string){return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
 
 export function RichTextDisplay({value,className=''}:{value:string;className?:string}){
   const ref=useRef<HTMLDivElement>(null)
