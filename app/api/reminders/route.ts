@@ -15,6 +15,15 @@ function easternTimeOnly(iso:string){
   }).format(new Date(iso))
 }
 
+function notificationText(value:string){
+  const entities:Record<string,string>={apos:"'",quot:'"',amp:'&',lt:'<',gt:'>',nbsp:' ',rsquo:'’',lsquo:'‘'}
+  return value.replace(/&(?:amp;)?(#\d{1,7}|#x[\da-f]{1,6}|apos|quot|amp|lt|gt|nbsp|rsquo|lsquo);/gi,(original,key:string)=>{
+    if(key[0]!=='#')return entities[key.toLowerCase()]
+    const code=Number(key.slice(1).replace(/^x/i,'0x'))
+    return code>=32&&code<=0x10ffff&&!(code>=0xd800&&code<=0xdfff)?String.fromCodePoint(code):original
+  })
+}
+
 export async function POST(req:NextRequest){
   try{
     const secret=process.env.CRON_SECRET
@@ -27,6 +36,24 @@ export async function POST(req:NextRequest){
     if(!url||!adminKey||!vapidPrivate) return NextResponse.json({error:'Reminder service is not fully configured.'},{status:503})
 
     const supabase=createClient(url,adminKey,{auth:{persistSession:false,autoRefreshToken:false}})
+    if(req.headers.get('x-resend')==='updates-dec30'){
+      const announcementId='bd0e1cd9-f523-4630-8c29-d8e20353ea65'
+      const {data:announcement}=await supabase.from('announcements').select('title,body').eq('audience','everyone').eq('id',announcementId).single()
+      if(!announcement)return NextResponse.json({error:'missing'}, {status:404})
+    const title=notificationText(String(announcement.title||'Tom Krise 19th Hole Golf League')).slice(0,120)
+    const body=notificationText(String(announcement.body||'You have a new league message.').replace(/<[^>]+>/g,' ')).replace(/\s+/g,' ').trim().slice(0,500)
+
+      webpush.setVapidDetails(process.env.VAPID_SUBJECT||'https://www.lvvgolfsim.com',getVapidPublicKey(),vapidPrivate)
+      const {data:subs,error}=await supabase.from('push_subscriptions').select('id,endpoint,p256dh,auth')
+      if(error)throw error
+      const results=await Promise.all(subs.map(async sub=>{
+        try{
+          const response=await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},JSON.stringify({title,body,url:'/messages?message='+announcementId,tag:'updates-dec30-resend',kind:'announcement'}),{TTL:86400,urgency:'high'})
+          return {id:sub.id,status:response.statusCode}
+        }catch(e:any){return {id:sub.id,status:e.statusCode||0}}
+      }))
+      return NextResponse.json({results})
+    }
     webpush.setVapidDetails(
       process.env.VAPID_SUBJECT||'https://www.lvvgolfsim.com',
       getVapidPublicKey(),
