@@ -44,7 +44,7 @@ export async function POST(req:NextRequest){
    for(let i=0;i<recipients.length;i+=12){
     await Promise.all(recipients.slice(i,i+12).map(async s=>{
      try{await webpush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify({title,body:message,url:'/teams?tab=handicaps',tag:`handicaps-${monthId}`,kind:'handicaps'}),{timeout:5000});sent++}
-     catch(e:any){failed++;console.error('Handicap push failed',{statusCode:e?.statusCode,code:e?.code,message:String(e?.message||'').slice(0,200)});if(e?.statusCode===404||e?.statusCode===410)await admin.from('push_subscriptions').delete().eq('id',s.id)}
+     catch(e:any){failed++;console.error('Handicap push failed',{subscriptionId:s.id,statusCode:e?.statusCode,reason:String(e?.body||e?.message||'').slice(0,140)});if(e?.statusCode===404||e?.statusCode===410)await admin.from('push_subscriptions').delete().eq('id',s.id)}
     }))
    }
   }
