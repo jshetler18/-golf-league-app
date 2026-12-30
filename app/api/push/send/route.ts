@@ -62,9 +62,11 @@ export async function POST(req:NextRequest){
         sent++
       }catch(err:any){
         failed++
+        console.error('Message push rejected',{subscriptionId:sub.id,statusCode:err?.statusCode,reason:String(err?.body||err?.message||'').slice(0,140)})
         if(err?.statusCode===404||err?.statusCode===410)await supabase.from('push_subscriptions').delete().eq('id',sub.id)
       }
     }
+    console.info('Message push result',{sent,failed,announcementId})
     return NextResponse.json({ok:true,sent,failed,target:announcement.audience})
   }catch(err:any){return NextResponse.json({error:err?.message||'Unable to send push notifications.'},{status:500})}
 }
