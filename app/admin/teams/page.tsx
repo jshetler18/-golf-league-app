@@ -54,7 +54,7 @@ export default function TeamsAdmin(){const guard=useAdminGuard();const [teams,se
  async function remove(id:string,name:string){if(!window.confirm(`Remove ${name} from the permanent roster? For substitutions use the Active checkboxes. Past season history will remain saved.`))return;const team=teams.find(t=>t.captain_player_id===id);if(team){const {error:captainError}=await supabase.from('teams').update({captain_player_id:null}).eq('id',team.id);if(captainError){setMsg(captainError.message);return}}const {error}=await supabase.from('players').update({is_active:false}).eq('id',id);setMsg(error?error.message:'Player removed from active roster.');if(!error)load()}
  async function add(team:Team){const full_name=(newNames[team.id]||'').trim();if(!full_name)return;const {error}=await supabase.from('players').insert({season_id:team.season_id,team_id:team.id,full_name,is_active:true});setMsg(error?error.message:`${full_name} added to ${team.name}.`);if(!error){setNewNames(v=>({...v,[team.id]:''}));load()}}
  if(!guard.ready || !guard.admin)return <AdminDenied {...guard}/>;return <AdminFrame title="Players & Teams" description="Check four players per team and save each changed lineup. Selections carry forward until changed.">{msg&&<p className="message">{msg}</p>}<div style={{marginBottom:18}}>
- {period?<label style={{display:'block',maxWidth:320}}>League month
+ {period?<label className="admin-captain-control-v1357">League Month
  <select disabled={busy} value={month} onChange={e=>changeMonth(e.target.value)}>{months.map(m=><option key={m.id} value={m.id}>{label(m)}</option>)}</select>
  </label>:<p role="status">{notice||'Loading league months…'}</p>}
  {period&&!current&&<p>Past lineups are read-only.</p>}
