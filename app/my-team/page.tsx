@@ -1,5 +1,6 @@
 'use client'
 
+import {resolveLineup,currentKey,type Lineup} from '@/lib/monthly-lineup'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -26,6 +27,8 @@ export default function MyTeam(){
   const [loading,setLoading]=useState(true)
   const [linkedPlayer,setLinkedPlayer]=useState<Player|null>(null)
   const [team,setTeam]=useState<Team|null>(null)
+  const [lineups,setLineups]=useState<Lineup[]>([])
+  const [lineupError,setLineupError]=useState(false)
   const [roster,setRoster]=useState<Player[]>([])
   const [teams,setTeams]=useState<Team[]>([])
   const [months,setMonths]=useState<Month[]>([])
@@ -62,6 +65,9 @@ export default function MyTeam(){
       supabase.from('teams').select('id,name,season_id,captain_player_id').eq('season_id',teamData.season_id).eq('is_active',true),
       supabase.from('league_months').select('id,month_start,course_name').eq('season_id',teamData.season_id).order('month_start')
     ])
+    const lineupReply=await supabase.from('monthly_lineups').select('team_id,league_month_id,player_ids').eq('team_id',teamData.id)
+    setLineupError(!!lineupReply.error)
+    setLineups((lineupReply.data||[]) as Lineup[])
     setRoster((rosterData||[]) as Player[])
     const {data:avatarData}=await supabase.rpc('get_league_player_avatars')
     const avatarMap:Record<string,string>={}
@@ -123,13 +129,14 @@ export default function MyTeam(){
     if(!months.length)return null
     // Compare month keys, not the first day of each month against today's date.
     // Otherwise November 2 incorrectly selects December 1 as the next upcoming month.
-    const currentMonth=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit'}).format(new Date())
+    const currentMonth=currentKey()
     const current=months.find(m=>m.month_start.slice(0,7)===currentMonth)
     if(current)return current
     const past=months.filter(m=>m.month_start.slice(0,7)<currentMonth)
     return past.length?past[past.length-1]:months[0]
   },[months])
 
+  const activeIds=team&&selectedMonth&&!lineupError?resolveLineup(team.id,roster.filter(p=>p.team_id===team.id).map(p=>p.id),months,selectedMonth.id,lineups).ids:[]
   const monthInfo=useMemo(()=>{
     if(!team||!selectedMonth)return null
     const monthScores=scores.filter(s=>s.league_month_id===selectedMonth.id&&s.status==='approved'&&s.week_number<=3)
@@ -204,8 +211,9 @@ export default function MyTeam(){
     </div>
 
     <div className="card">
-      <div className="section-title compact"><div><div className="eyebrow">Roster</div><h2>{team.name} Players</h2></div></div>
-      <div className="my-team-roster">{roster.filter(p=>p.team_id===team.id).sort((a,b)=>(a.id===team.captain_player_id?-1:b.id===team.captain_player_id?1:a.full_name.localeCompare(b.full_name))).map(p=><div key={p.id} className="my-team-player"><span className="my-team-avatar">{playerAvatars[p.id]?<img src={playerAvatars[p.id]} alt={`${p.full_name} profile`}/>:<span aria-hidden="true">👤</span>}</span><div><strong>{p.full_name}{p.id===team.captain_player_id&&<span className="captain-mark-v1357"> (C)</span>}</strong><small className="my-team-tee">{p.official_tee_color&&<span className={`tee-square tee-${p.official_tee_color.toLowerCase()}`} aria-hidden="true"></span>}<span>{p.official_tee_color?(teeLabels[p.official_tee_color.toLowerCase()]||`${p.official_tee_color} Tees`):'Tee not set'}</span></small></div></div>)}</div>
+      <div className="section-title compact"><div><div className="eyebrow">{selectedMonth?monthLabel(selectedMonth.month_start):'Roster'}</div><h2>{team.name} · Active Four</h2></div></div>
+      {activeIds.length!==4&&<p>{lineupError?'Could not load lineup.':'The active four have not been selected yet.'}</p>}
+      <div className="my-team-roster">{roster.filter(p=>p.team_id===team.id&&activeIds.length===4&&activeIds.includes(p.id)).sort((a,b)=>(a.id===team.captain_player_id?-1:b.id===team.captain_player_id?1:a.full_name.localeCompare(b.full_name))).map(p=><div key={p.id} className="my-team-player"><span className="my-team-avatar">{playerAvatars[p.id]?<img src={playerAvatars[p.id]} alt={`${p.full_name} profile`}/>:<span aria-hidden="true">👤</span>}</span><div><strong>{p.full_name}{p.id===team.captain_player_id&&<span className="captain-mark-v1357"> (C)</span>}</strong><small className="my-team-tee">{p.official_tee_color&&<span className={`tee-square tee-${p.official_tee_color.toLowerCase()}`} aria-hidden="true"></span>}<span>{p.official_tee_color?(teeLabels[p.official_tee_color.toLowerCase()]||`${p.official_tee_color} Tees`):'Tee not set'}</span></small></div></div>)}</div>
     </div>
   </PlayerPage>
 }
